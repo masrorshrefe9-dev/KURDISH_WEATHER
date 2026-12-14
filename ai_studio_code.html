@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="مەسرور شریفی" />
+  <title>سەقا — مەسرور شریفی</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&family=Outfit:wght@300;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #0f4c9c;
+      --bg-mid: #1e78d6;
+      --bg-bot: #4ca8f5;
+      --card: rgba(255, 255, 255, 0.16);
+      --card-hi: rgba(255, 255, 255, 0.25);
+      --border: rgba(255, 255, 255, 0.24);
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.84);
+      --precip: #a5f3fc;
+      --track: rgba(11, 37, 69, 0.28);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bot) 100%);
+      background-attachment: fixed;
+      padding: 14px 14px 36px;
+    }
+    .app { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .loc-btn {
+      display: flex; align-items: center; gap: 8px; background: transparent; border: none;
+      color: var(--text); font: inherit; cursor: pointer; text-align: right;
+      padding: 6px 8px; border-radius: 14px; min-width: 0; flex: 1;
+    }
+    .loc-name { font-size: 1.2rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .loc-sub { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .pill-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 40px; height: 40px;
+      padding: 0 11px; border-radius: 999px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 24px; padding: 16px;
+    }
+    .hero { text-align: center; padding: 10px 0 4px; }
+    .hero-main { display: flex; align-items: center; justify-content: center; gap: 14px; }
+    .hero-temp {
+      font-family: "Outfit", "Noto Sans Arabic", sans-serif;
+      font-size: 4.6rem; font-weight: 300; line-height: 1; direction: ltr;
+    }
+    .hero-cond { font-size: 1.25rem; font-weight: 600; margin-top: 6px; }
+    .hero-sub { font-size: 0.92rem; color: var(--muted); margin-top: 4px; }
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+    .stat-val { font-size: 0.95rem; font-weight: 700; }
+    .stat-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem; font-weight: 600; }
+    .section-tip { font-size: 0.72rem; font-weight: 400; color: var(--muted); }
+    .hourly-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .hour-item {
+      flex: 0 0 auto; min-width: 64px; padding: 10px 8px; border-radius: 16px;
+      text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .hour-item.now { background: var(--card-hi); }
+    .hour-lbl { font-size: 0.78rem; color: var(--muted); }
+    .hour-item.now .hour-lbl { color: var(--text); font-weight: 600; }
+    .hour-precip { font-size: 0.7rem; color: var(--precip); min-height: 14px; font-weight: 600; }
+    .hour-temp { font-size: 0.95rem; font-weight: 700; direction: ltr; }
+    .day-row { border-top: 1px solid rgba(255, 255, 255, 0.16); padding: 12px 0; cursor: pointer; }
+    .day-row:first-of-type { border-top: none; padding-top: 2px; }
+    .day-row:last-of-type { padding-bottom: 2px; }
+    .day-main { display: grid; grid-template-columns: 74px 66px 34px 1fr 34px 16px; align-items: center; gap: 6px; }
+    .day-name { font-size: 0.9rem; font-weight: 600; }
+    .day-date { font-size: 0.72rem; color: var(--muted); }
+    .day-cond { display: flex; align-items: center; gap: 5px; }
+    .precip-pct { font-size: 0.78rem; color: var(--muted); }
+    .precip-pct.high { color: var(--precip); font-weight: 700; }
+    .temp-num { font-size: 0.9rem; direction: ltr; text-align: center; }
+    .temp-low { color: var(--muted); }
+    .temp-high { font-weight: 700; }
+    .range-track { height: 7px; background: var(--track); border-radius: 999px; position: relative; overflow: hidden; }
+    .range-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #f97316, #fbbf24, #34d399, #60a5fa); }
+    .day-details {
+      display: none; margin-top: 10px; background: var(--card-hi);
+      border: 1px solid var(--border); border-radius: 16px; padding: 12px; font-size: 0.82rem;
+    }
+    .day-row.open .day-details { display: block; }
+    .details-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .insights-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .insight-big { font-size: 1.6rem; font-weight: 700; margin: 4px 0; }
+    .banner {
+      background: var(--card-hi); border: 1px solid var(--border); border-radius: 16px;
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.85rem;
+    }
+    .creator-footer { text-align: center; font-size: 0.88rem; font-weight: 600; color: var(--muted); padding: 8px 0 4px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 12, 26, 0.7);
+      display: none; align-items: flex-end; justify-content: center; z-index: 50; padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #0f1c33; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 24px; width: 100%; max-width: 560px; max-height: 84vh; overflow-y: auto;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .search-input {
+      width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 0.95rem; outline: none;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff; padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 0.85rem; cursor: pointer;
+    }
+    .city-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 14px; cursor: pointer; }
+    .city-row.active { background: rgba(56, 189, 248, 0.22); }
+    .del-btn { background: transparent; border: none; color: #fca5a5; font: inherit; cursor: pointer; padding: 6px 10px; }
+    .loading { text-align: center; padding: 60px 20px; font-size: 1rem; color: var(--muted); }
+    @media (max-width: 430px) {
+      .day-main { grid-template-columns: 64px 58px 30px 1fr 30px 14px; gap: 4px; }
+      .hero-temp { font-size: 4rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button class="loc-btn" id="openLocBtn" type="button">
+        <span style="font-size:1.2rem">📍</span>
+        <div style="min-width:0">
+          <div class="loc-name" id="cityName">دهۆک</div>
+          <div class="loc-sub" id="citySub">هەرێما کوردستانێ، عیراق</div>
+        </div>
+      </button>
+      <div class="actions">
+        <button class="pill-btn" id="gpsBtn" type="button" title="جهێ نوکە">📡</button>
+        <button class="pill-btn" id="unitBtn" type="button">°C</button>
+        <button class="pill-btn" id="searchBtn" type="button" title="گەڕیان">🔍</button>
+        <button class="pill-btn" id="refreshBtn" type="button" title="نویکرن">↻</button>
+      </div>
+    </header>
+
+    <div id="bannerSlot"></div>
+    <main id="contentSlot">
+      <div class="loading">ئینانا پێشبینیا ٧ ڕۆژان...</div>
+    </main>
+
+    <footer class="creator-footer">دروستکرن ژ لایێ: مەسرور شریفی</footer>
+  </div>
+
+  <div class="modal-backdrop" id="locModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="font-size:1.15rem">جهـ و باژێر</strong>
+        <button class="pill-btn" id="closeLocBtn" type="button">✕</button>
+      </div>
+      <input class="search-input" id="searchInput" type="search" placeholder="ل باژێرەکێ یان دەڤەرەکێ بگەڕە..." />
+      <button class="pill-btn" id="modalGpsBtn" type="button" style="width:100%;background:#1d4ed8;border-color:#60a5fa">
+        📍 جهێ نوکە بکاربینە
+      </button>
+      <div id="searchResults"></div>
+      <div>
+        <div style="font-size:0.85rem;color:#93c5fd;margin-bottom:8px;font-weight:600">یێن تۆمارکری</div>
+        <div id="savedList"></div>
+      </div>
+      <div>
+        <div style="font-size:0.85rem;color:#93c5fd;margin-bottom:8px;font-weight:600">باژێرێن ناڤدار</div>
+        <div class="chips" id="featuredChips"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.onerror = function (msg) {
+      var b = document.getElementById("bannerSlot");
+      if (b) b.innerHTML = '<div class="banner"><span>خەلەتی: ' + String(msg) + '</span></div>';
+    };
+
+    function safeGet(k, fallback) {
+      try {
+        var v = window.localStorage ? localStorage.getItem(k) : null;
+        return v ? JSON.parse(v) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSet(k, v) {
+      try {
+        if (window.localStorage) localStorage.setItem(k, JSON.stringify(v));
+      } catch (e) {}
+    }
+
+    var FEATURED = [
+      { id: "city_duhok", name: "دهۆک", sub: "هەرێما کوردستانێ، عیراق", lat: 36.8669, lon: 42.9503 },
+      { id: "city_zakho", name: "زاخۆ", sub: "دهۆک، عیراق", lat: 37.1436, lon: 42.6819 },
+      { id: "city_erbil", name: "هەولێر", sub: "هەرێما کوردستانێ، عیراق", lat: 36.1911, lon: 44.0092 },
+      { id: "city_london", name: "لەندەن", sub: "شانشینی یەکگرتوو", lat: 51.5072, lon: -0.1276 },
+      { id: "city_paris", name: "پاریس", sub: "فەرەنسا", lat: 48.8566, lon: 2.3522 },
+      { id: "city_tokyo", name: "تۆکیۆ", sub: "ژاپۆن", lat: 35.6762, lon: 139.6503 }
+    ];
+
+    var BADINI_DAYS = ["ئێکشەمب", "دووشەمب", "سێشەمب", "چارشەمب", "پێنجشەمب", "ئەینی", "شەمبی"];
+    var BADINI_MONTHS = ["کانوونا ٢", "شوبات", "ئادار", "نیسان", "ئایار", "حوزەیران", "تەمموز", "تەباخ", "ئەیلول", "چریا ١", "چریا ٢", "کانوونا ١"];
+
+    var state = {
+      unit: safeGet("saqa_unit", "C"),
+      saved: safeGet("saqa_saved", [FEATURED[0]]),
+      selected: safeGet("saqa_selected", FEATURED[0]),
+      searchList: [],
+      data: null,
+      expandedDay: 0
+    };
+
+    function esc(str) {
+      return String(str == null ? "" : str).replace(/[&<>"']/g, function (s) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[s];
+      });
+    }
+
+    function wmoInfo(code, isDay) {
+      var map = {
+        0: ["ئاسمانێ ساهی", "ئاسمانێ ساهی و تیشکا ڕۆژێ یا گەش", isDay ? "☀️" : "🌙", isDay ? "clearDay" : "clearNight"],
+        1: ["پتریا دەمی ساهی", "پتریا دەمی ساهی یە دگەل عەورێن کێم", isDay ? "🌤️" : "🌙", isDay ? "clearDay" : "clearNight"],
+        2: ["نیڤ عەور", "تێکەلییا تیشکا ڕۆژێ و عەورێن سڤک", isDay ? "⛅" : "☁️", isDay ? "partlyDay" : "partlyNight"],
+        3: ["عەورێن پڕ", "ئاسمان ب تەمامی ب عەوران هاتییە داپۆشین", "☁️", "overcast"],
+        45: ["مژ", "دیتن کێم دبیت ژ بەر مژێ", "🌫️", "fog"],
+        48: ["مژ", "دیتن کێم دبیت ژ بەر مژێ", "🌫️", "fog"],
+        51: ["هۆرە باران", "بارانەکا هویر و سڤک یا بەردەوام", "🌦️", "rain"],
+        53: ["هۆرە باران", "بارانەکا هویر و سڤک یا بەردەوام", "🌦️", "rain"],
+        55: ["هۆرە باران", "بارانەکا هویر و سڤک یا بەردەوام", "🌦️", "rain"],
+        61: ["بارانا سڤک", "بارانەکا هێمن و سڤک", "🌧️", "rain"],
+        63: ["بارانا مامناوەند", "بارانا بەردەوام؛ سەیوانێ دگەل خۆ ببە", "🌧️", "rain"],
+        65: ["بارانا دژوار", "بارانەکا بهێز و بایێ تەڕ", "🌧️", "rain"],
+        71: ["بەفرا سڤک", "بەفرەکا کێم و نەرم", "❄️", "snow"],
+        73: ["بەفر بارین", "بارینا بەفرێ یا بەردەوام", "❄️", "snow"],
+        75: ["بەفرا زۆر", "بەفرەکا گەلەک دگەل بایێ سار", "❄️", "snow"],
+        80: ["تەڤلێن بارانێ", "بارانێن ناڤبڕ یێن سڤک", "🌦️", "rain"],
+        81: ["تەڤلێن بارانێ", "بارانێن ناڤبڕ یێن سڤک", "🌦️", "rain"],
+        82: ["بارانێن بهێز", "بارانێن توند د دەمێن کورت دا", "⛈️", "rain"],
+        95: ["برووسی و باران", "برووسی، گورمێن و باران", "⛈️", "storm"],
+        96: ["بایێ دژوار و تەرزە", "برووسی دگەل ئەگەرێ تەرزەی", "⛈️", "storm"],
+        99: ["بایێ دژوار و تەرزە", "برووسی دگەل ئەگەرێ تەرزەی", "⛈️", "storm"]
+      };
+      var entry = map[code] || ["گوهۆڕینێن سەقای", "بارودۆخێ سەقای یێ گوهۆڕبار", "🌤️", "partlyDay"];
+      return { title: entry[0], summary: entry[1], icon: entry[2], mood: entry[3] };
+    }
+
+    function applyMood(mood) {
+      var themes = {
+        clearDay: ["#0f4c9c", "#1e78d6", "#4ca8f5"],
+        clearNight: ["#070d1d", "#111f3e", "#1d335e"],
+        partlyDay: ["#17518f", "#3373b3", "#629ad1"],
+        partlyNight: ["#0e1729", "#1c2c49", "#2b4166"],
+        overcast: ["#28384a", "#3f546c", "#5d748e"],
+        fog: ["#334352", "#4f6274", "#738697"],
+        rain: ["#13243d", "#233e63", "#395b86"],
+        snow: ["#1e3652", "#35577a", "#5d81a3"],
+        storm: ["#0f1426", "#202945", "#343e63"]
+      };
+      var t = themes[mood] || themes.clearDay;
+      document.documentElement.style.setProperty("--bg-top", t[0]);
+      document.documentElement.style.setProperty("--bg-mid", t[1]);
+      document.documentElement.style.setProperty("--bg-bot", t[2]);
+    }
+
+    function fmtTemp(c) {
+      var v = state.unit === "F" ? (c * 9 / 5 + 32) : c;
+      return Math.round(v) + "°";
+    }
+
+    function fmtWind(kmh) {
+      return state.unit === "F" ? (Math.round(kmh * 0.621371) + " میل/ک") : (Math.round(kmh) + " کم/ک");
+    }
+
+    function fmtHour(iso) {
+      var h = parseInt(iso.slice(11, 13), 10);
+      var h12 = h % 12 === 0 ? 12 : h % 12;
+      return h12 + " " + (h < 12 ? "ب.ن" : "پ.ن");
+    }
+
+    function fmtClock(iso) {
+      if (!iso) return "--:--";
+      var h = parseInt(iso.slice(11, 13), 10);
+      var m = iso.slice(14, 16);
+      var h12 = h % 12 === 0 ? 12 : h % 12;
+      return h12 + ":" + m + " " + (h < 12 ? "ب.ن" : "پ.ن");
+    }
+
+    function fmtDay(iso, idx) {
+      var p = iso.split("-");
+      var y = parseInt(p[0], 10), m = parseInt(p[1], 10), d = parseInt(p[2], 10);
+      var dt = new Date(y, m - 1, d);
+      var name = idx === 0 ? "ئەڤرۆ" : (idx === 1 ? "سوبەهی" : BADINI_DAYS[dt.getDay()]);
+      return { name: name, date: d + " " + BADINI_MONTHS[m - 1] };
+    }
+
+    function uvText(uv) {
+      if (uv < 3) return "نزم";
+      if (uv < 6) return "مامناوەند";
+      if (uv < 8) return "بلند — پارێزەرێ تیشکێ بکاربینە";
+      if (uv < 11) return "گەلەک بلند — ل سیبەرێ بمینە";
+      return "تیشکا دژوار";
+    }
+
+    function saveState() {
+      safeSet("saqa_unit", state.unit);
+      safeSet("saqa_saved", state.saved);
+      safeSet("saqa_selected", state.selected);
+    }
+
+    async function loadWeather(loc) {
+      state.selected = loc;
+      if (!state.saved.some(function (x) { return x.id === loc.id; })) {
+        state.saved = [loc].concat(state.saved).slice(0, 12);
+      }
+      saveState();
+      document.getElementById("cityName").textContent = loc.name;
+      document.getElementById("citySub").textContent = loc.sub || "نویکرنا سەقای...";
+      document.getElementById("bannerSlot").innerHTML = "";
+
+      try {
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
+        var url = "https://api.open-meteo.com/v1/forecast?latitude=" + loc.lat + "&longitude=" + loc.lon +
+          "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,surface_pressure" +
+          "&hourly=temperature_2m,precipitation_probability,weather_code,is_day" +
+          "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max" +
+          "&timezone=auto&forecast_days=7";
+        var res = await fetch(url, controller ? { signal: controller.signal } : undefined);
+        if (timer) clearTimeout(timer);
+        if (!res.ok) throw new Error("نەشیاین پێشبینیا سەقای بینین.");
+        state.data = await res.json();
+        state.expandedDay = 0;
+        var now = new Date();
+        var hh = String(now.getHours()).padStart(2, "0");
+        var mm = String(now.getMinutes()).padStart(2, "0");
+        var upd = "هاتە نویکرن " + fmtClock("2026-01-01T" + hh + ":" + mm);
+        document.getElementById("citySub").textContent = loc.sub ? (loc.sub + " • " + upd) : upd;
+        render();
+      } catch (err) {
+        document.getElementById("bannerSlot").innerHTML =
+          '<div class="banner"><span>' + esc(err && err.message ? err.message : "خەلەتی د ئینانا داتایان دا.") +
+          '</span><button class="pill-btn" type="button" onclick="loadWeather(state.selected)">دوبارە هەول بدە</button></div>';
+      }
+    }
+
+    function render() {
+      var d = state.data;
+      if (!d || !d.current || !d.daily) return;
+      var cur = d.current;
+      var curInfo = wmoInfo(cur.weather_code, cur.is_day === 1);
+      applyMood(curInfo.mood);
+      document.getElementById("unitBtn").textContent = "°" + state.unit;
+
+      var todayHigh = d.daily.temperature_2m_max[0];
+      var todayLow = d.daily.temperature_2m_min[0];
+      var todayPrecip = d.daily.precipitation_probability_max[0] || 0;
+
+      var curPrefix = (cur.time || "").slice(0, 13);
+      var startIdx = d.hourly.time.findIndex(function (t) { return t.indexOf(curPrefix) === 0; });
+      if (startIdx < 0) startIdx = 0;
+
+      var hoursHtml = d.hourly.time.slice(startIdx, startIdx + 24).map(function (iso, i) {
+        var idx = startIdx + i;
+        var hInfo = wmoInfo(d.hourly.weather_code[idx], d.hourly.is_day[idx] === 1);
+        var pop = d.hourly.precipitation_probability[idx] || 0;
+        return '<div class="hour-item ' + (i === 0 ? "now" : "") + '">' +
+          '<div class="hour-lbl">' + (i === 0 ? "نوکە" : fmtHour(iso)) + '</div>' +
+          '<div style="font-size:1.35rem">' + hInfo.icon + '</div>' +
+          '<div class="hour-precip">' + (pop > 0 ? pop + "%" : "") + '</div>' +
+          '<div class="hour-temp">' + fmtTemp(d.hourly.temperature_2m[idx]) + '</div></div>';
+      }).join("");
+
+      var weekMin = Math.min.apply(null, d.daily.temperature_2m_min);
+      var weekMax = Math.max.apply(null, d.daily.temperature_2m_max);
+      var span = Math.max(1, weekMax - weekMin);
+
+      var daysHtml = d.daily.time.slice(0, 7).map(function (iso, idx) {
+        var info = wmoInfo(d.daily.weather_code[idx], true);
+        var dayObj = fmtDay(iso, idx);
+        var minC = d.daily.temperature_2m_min[idx];
+        var maxC = d.daily.temperature_2m_max[idx];
+        var pop = d.daily.precipitation_probability_max[idx] || 0;
+        var sumMm = (d.daily.precipitation_sum[idx] || 0).toFixed(1);
+        var wind = d.daily.wind_speed_10m_max[idx] || 0;
+        var uv = (d.daily.uv_index_max[idx] || 0).toFixed(1);
+        var sunrise = fmtClock(d.daily.sunrise && d.daily.sunrise[idx]);
+        var sunset = fmtClock(d.daily.sunset && d.daily.sunset[idx]);
+
+        var rightPct = ((minC - weekMin) / span) * 100;
+        var leftPct = 100 - ((maxC - weekMin) / span) * 100;
+
+        return '<div class="day-row ' + (state.expandedDay === idx ? "open" : "") + '" onclick="toggleDay(' + idx + ')">' +
+          '<div class="day-main">' +
+            '<div><div class="day-name">' + esc(dayObj.name) + '</div><div class="day-date">' + esc(dayObj.date) + '</div></div>' +
+            '<div class="day-cond"><span style="font-size:1.25rem">' + info.icon + '</span><span class="precip-pct ' + (pop >= 20 ? "high" : "") + '">' + pop + '%</span></div>' +
+            '<div class="temp-num temp-low">' + fmtTemp(minC) + '</div>' +
+            '<div class="range-track"><div class="range-fill" style="right:' + rightPct.toFixed(1) + '%;left:' + leftPct.toFixed(1) + '%"></div></div>' +
+            '<div class="temp-num temp-high">' + fmtTemp(maxC) + '</div>' +
+            '<div style="text-align:center;color:var(--muted);font-size:0.75rem">' + (state.expandedDay === idx ? "▲" : "▼") + '</div>' +
+          '</div>' +
+          '<div class="day-details">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>' + esc(info.title) + '</strong><span style="color:var(--muted)">' + esc(info.summary) + '</span></div>' +
+            '<div class="details-grid">' +
+              '<div><div style="color:var(--muted)">ڕێژا بارانێ</div><strong>' + sumMm + ' ملم</strong></div>' +
+              '<div><div style="color:var(--muted)">با</div><strong>' + fmtWind(wind) + '</strong></div>' +
+              '<div><div style="color:var(--muted)">تیشکا UV</div><strong>' + uv + '</strong></div>' +
+            '</div>' +
+            '<div style="margin-top:8px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap">' +
+              '<span>🌅 هەلاتنا ڕۆژێ: ' + esc(sunrise) + '</span><span>🌇 ئاڤابوونا ڕۆژێ: ' + esc(sunset) + '</span>' +
+            '</div>' +
+          '</div></div>';
+      }).join("");
+
+      var todayUv = d.daily.uv_index_max[0] || 0;
+      var todayMm = (d.daily.precipitation_sum[0] || 0).toFixed(1);
+
+      document.getElementById("contentSlot").innerHTML =
+        '<section class="hero">' +
+          '<div class="hero-main"><span style="font-size:3.4rem">' + curInfo.icon + '</span><div class="hero-temp">' + fmtTemp(cur.temperature_2m) + '</div></div>' +
+          '<div class="hero-cond">' + esc(curInfo.title) + '</div>' +
+          '<div class="hero-sub">هەستپێکرن ' + fmtTemp(cur.apparent_temperature) + '  •  بلند: ' + fmtTemp(todayHigh) + '  نزم: ' + fmtTemp(todayLow) + '</div>' +
+        '</section>' +
+        '<section class="card stats-row">' +
+          '<div><div class="stat-val">' + todayPrecip + '%</div><div class="stat-lbl">باران</div></div>' +
+          '<div><div class="stat-val">' + fmtWind(cur.wind_speed_10m) + '</div><div class="stat-lbl">با</div></div>' +
+          '<div><div class="stat-val">' + cur.relative_humidity_2m + '%</div><div class="stat-lbl">شێداری</div></div>' +
+          '<div><div class="stat-val">' + Math.round(cur.surface_pressure) + ' hPa</div><div class="stat-lbl">پەستان</div></div>' +
+        '</section>' +
+        '<section class="card"><div class="section-head"><span>٢٤ دەمژمێرێن داهاتی</span></div><div class="hourly-scroll">' + hoursHtml + '</div></section>' +
+        '<section class="card"><div class="section-head"><span>پێشبینیا ٧ ڕۆژان</span><span class="section-tip">ل هەر ڕۆژەکێ بدە بو وردەکاریان</span></div>' + daysHtml + '</section>' +
+        '<section class="insights-grid">' +
+          '<div class="card"><div class="stat-lbl">تیشکا UV</div><div class="insight-big">' + todayUv.toFixed(1) + '</div><div class="stat-lbl">' + esc(uvText(todayUv)) + '</div></div>' +
+          '<div class="card"><div class="stat-lbl">ڕێژا بارانێ</div><div class="insight-big">' + todayMm + ' ملم</div><div class="stat-lbl">' + todayPrecip + '% دەلیڤا بارانێ ئەڤرۆ</div></div>' +
+        '</section>';
+    }
+
+    function toggleDay(idx) {
+      state.expandedDay = state.expandedDay === idx ? -1 : idx;
+      render();
+    }
+
+    function renderModal() {
+      document.getElementById("featuredChips").innerHTML = FEATURED.map(function (c, i) {
+        return '<button class="chip" type="button" onclick="pickFeatured(' + i + ')">📍 ' + esc(c.name) + '</button>';
+      }).join("");
+
+      document.getElementById("savedList").innerHTML = state.saved.map(function (c, i) {
+        var del = state.saved.length > 1 ? '<button class="del-btn" type="button" onclick="event.stopPropagation();removeSaved(' + i + ')">✕</button>' : '';
+        return '<div class="city-row ' + (c.id === state.selected.id ? "active" : "") + '" onclick="pickSaved(' + i + ')">' +
+          '<div><div style="font-weight:600">' + esc(c.name) + '</div><div style="font-size:0.75rem;color:#94a3b8">' + esc(c.sub || "") + '</div></div>' + del + '</div>';
+      }).join("");
+    }
+
+    function pickFeatured(i) { pickLocation(FEATURED[i]); }
+    function pickSaved(i) { pickLocation(state.saved[i]); }
+    function pickSearch(i) { pickLocation(state.searchList[i]); }
+
+    function pickLocation(loc) {
+      if (!loc) return;
+      document.getElementById("locModal").classList.remove("open");
+      document.getElementById("searchInput").value = "";
+      document.getElementById("searchResults").innerHTML = "";
+      loadWeather(loc);
+    }
+
+    function removeSaved(i) {
+      state.saved.splice(i, 1);
+      saveState();
+      renderModal();
+    }
+
+    function useGps() {
+      if (!navigator.geolocation) {
+        document.getElementById("bannerSlot").innerHTML = '<div class="banner"><span>دەستووریا جهی ل سەر ڤی براوزەری بەردەست نینە.</span></div>';
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          pickLocation({
+            id: "gps_current",
+            name: "جهێ نوکە",
+            sub: pos.coords.latitude.toFixed(2) + ", " + pos.coords.longitude.toFixed(2),
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude
+          });
+        },
+        function () {
+          document.getElementById("bannerSlot").innerHTML = '<div class="banner"><span>دەستووریا جهی گرتییە. تو دشێی ل هەر باژێرەکێ ل جیهانێ بگەڕی.</span></div>';
+        },
+        { timeout: 8000 }
+      );
+    }
+
+    var searchTimer;
+    document.getElementById("searchInput").addEventListener("input", function (e) {
+      var q = e.target.value.trim();
+      clearTimeout(searchTimer);
+      var box = document.getElementById("searchResults");
+      if (q.length < 2) { box.innerHTML = ""; return; }
+      box.innerHTML = '<div style="padding:10px;color:#93c5fd">گەڕیان ل باژێران...</div>';
+      searchTimer = setTimeout(async function () {
+        try {
+          var res = await fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=8&language=en&format=json");
+          var json = await res.json();
+          var list = json.results || [];
+          if (!list.length) {
+            box.innerHTML = '<div style="padding:10px;color:#cbd5e1">چ باژێر ب "' + esc(q) + '" نەهاتنە دیتن.</div>';
+            return;
+          }
+          state.searchList = list.map(function (item) {
+            return {
+              id: "loc_" + item.id,
+              name: item.name,
+              sub: [item.admin1, item.country].filter(Boolean).join("، "),
+              lat: item.latitude,
+              lon: item.longitude
+            };
+          });
+          box.innerHTML = state.searchList.map(function (loc, i) {
+            return '<div class="city-row" onclick="pickSearch(' + i + ')">' +
+              '<div><div style="font-weight:600">' + esc(loc.name) + '</div><div style="font-size:0.75rem;color:#94a3b8">' + esc(loc.sub) + '</div></div></div>';
+          }).join("");
+        } catch (err) {
+          box.innerHTML = '<div style="padding:10px;color:#fca5a5">نەشیاین ل باژێران بگەڕین.</div>';
+        }
+      }, 350);
+    });
+
+    document.getElementById("unitBtn").onclick = function () {
+      state.unit = state.unit === "C" ? "F" : "C";
+      saveState();
+      render();
+    };
+    document.getElementById("refreshBtn").onclick = function () { loadWeather(state.selected); };
+    document.getElementById("gpsBtn").onclick = useGps;
+    document.getElementById("modalGpsBtn").onclick = useGps;
+    document.getElementById("openLocBtn").onclick = function () { renderModal(); document.getElementById("locModal").classList.add("open"); };
+    document.getElementById("searchBtn").onclick = function () { renderModal(); document.getElementById("locModal").classList.add("open"); };
+    document.getElementById("closeLocBtn").onclick = function () { document.getElementById("locModal").classList.remove("open"); };
+
+    loadWeather(state.selected);
+  </script>
+</body>
+</html>
